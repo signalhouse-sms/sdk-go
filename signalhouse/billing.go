@@ -196,6 +196,7 @@ type GetFeesParams struct {
 
 // GetFees returns the fee schedule for a group.
 // When the group is on a custom volume-tiered plan, the response also includes volumePricing: tiers, the current period's dates, count and minimum, ramp, and current rate (rates in microdollars per segment).
+// aiAgentPerMinute is the rate for an AI voice agent's time on a call, in microdollars per minute prorated per second, charged on top of the call's own rate.
 func (s *BillingService) GetFees(ctx context.Context, params GetFeesParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{"groupId": params.GroupID}); err != nil {
 		return nil, err

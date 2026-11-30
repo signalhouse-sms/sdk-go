@@ -43,6 +43,9 @@ type Response struct {
 	Data    json.RawMessage `json:"data,omitempty"`
 	Status  int             `json:"status"`
 	Error   string          `json:"error,omitempty"`
+	// Details is the API error body's "details" value (an object or array) on a non-2xx response, nil when the
+	// body has none. Unmarshal it to read fields such as code and retryAfterSeconds on a connector cap response.
+	Details json.RawMessage `json:"details,omitempty"`
 }
 
 // RequestOptions holds per-request overrides.
@@ -322,15 +325,22 @@ func (c *Client) executeRequest(req *http.Request) (*Response, error) {
 	// Try to extract error message from response body
 	errMsg := string(respBody)
 	var errResp struct {
-		Message string `json:"message"`
+		Message string          `json:"message"`
+		Details json.RawMessage `json:"details"`
 	}
-	if json.Unmarshal(respBody, &errResp) == nil && errResp.Message != "" {
+	unmarshalErr := json.Unmarshal(respBody, &errResp)
+	if unmarshalErr == nil && errResp.Message != "" {
 		errMsg = errResp.Message
+	}
+	var details json.RawMessage
+	if unmarshalErr == nil {
+		details = errResp.Details
 	}
 
 	return &Response{
 		Success: false,
 		Status:  resp.StatusCode,
 		Error:   errMsg,
+		Details: details,
 	}, nil
 }

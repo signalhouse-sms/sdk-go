@@ -311,6 +311,13 @@ type EndConversationParams struct {
 // Status records HOW it ended and cannot be recovered afterwards, so pass the one that
 // actually happened. Ending an already-ended conversation is a no-op, so a retry after a
 // dropped connection cannot overwrite it.
+//
+// The end fires the AI_AGENT_CONVERSATION_ENDED webhook once, with the transcript; a retry fires
+// nothing. Metadata["endReason"] is passed on as the webhook's endReason.
+//
+// Voice conversations can't be ended here (403): the voice service ends each one when its call
+// ends, because its length sets the call's AI Voice Agent charge. Metadata["agentSeconds"] and
+// Metadata["durationSeconds"] are reserved for the voice service and are ignored if sent.
 // Roles: api, admin, developer, billing, user.
 // PUT /agent/conversations/{conversationId}
 func (s *AgentsService) EndConversation(ctx context.Context, params EndConversationParams, opts *RequestOptions) (*Response, error) {
