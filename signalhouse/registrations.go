@@ -266,6 +266,9 @@ type CreateRegistrationParams struct {
 	// industry, messageExample and senderRelationship, required when requestedSenderId differs from companyName;
 	// quantity is always 1 and data.phoneNumbers carries the granted sender (e.g. ["ACME"]) once APPROVED.
 	Data map[string]any `json:"data"`
+	// ComplianceScanID is the optional id of the website compliance scan run before submitting (at most 64
+	// characters). It is stored for Signal House registration analytics and never sent to a registrar or carrier.
+	ComplianceScanID string `json:"complianceScanId,omitempty"`
 }
 
 // CreateRegistration submits a registration for Signal House review and returns the new registration (HTTP 201).

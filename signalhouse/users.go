@@ -25,14 +25,24 @@ type GetUsersParams struct {
 	ID       string
 	GroupID  string
 	UserType string
+	// GroupIDs (staff-only, without ID or GroupID; the API rejects that with a 400) keeps only users whose active group is one of these group IDs.
+	GroupIDs []string
+	// SubgroupIDs (staff-only, without ID or GroupID) keeps only users whose active group is the parent group of one of these subgroup IDs.
+	SubgroupIDs []string
+	// Status (staff-only, without ID or GroupID) keeps only users with one of these statuses (active, inactive).
+	Status []string
 }
 
 // GetUsers returns a list of users with optional filters.
 func (s *UsersService) GetUsers(ctx context.Context, params GetUsersParams, opts *RequestOptions) (*Response, error) {
-	qs := buildQueryString(map[string]string{
+	qs := buildQueryStringRepeated(map[string]string{
 		"id":       params.ID,
 		"groupId":  params.GroupID,
 		"userType": params.UserType,
+	}, map[string][]string{
+		"groupIds":    params.GroupIDs,
+		"subgroupIds": params.SubgroupIDs,
+		"status":      params.Status,
 	})
 	return s.client.doJSON(ctx, "GET", "/user"+qs, nil, opts)
 }
@@ -198,15 +208,44 @@ func (s *UsersService) UpdateNotificationPreferences(ctx context.Context, params
 type AdminGetUsersParams struct {
 	Email    string
 	UserType string
+	// GroupIDs keeps only users whose active group is one of these group IDs.
+	// GroupIDs, SubgroupIDs and Status cannot be combined with Email; the API rejects that with a 400.
+	GroupIDs []string
+	// SubgroupIDs keeps only users whose active group is the parent group of one of these subgroup IDs.
+	SubgroupIDs []string
+	// Status keeps only users with one of these statuses (active, inactive).
+	Status []string
 }
 
 // GetUsers returns a list of all users. Admin only.
 func (s *UsersAdminService) GetUsers(ctx context.Context, params AdminGetUsersParams, opts *RequestOptions) (*Response, error) {
-	qs := buildQueryString(map[string]string{
+	qs := buildQueryStringRepeated(map[string]string{
 		"email":    params.Email,
 		"userType": params.UserType,
+	}, map[string][]string{
+		"groupIds":    params.GroupIDs,
+		"subgroupIds": params.SubgroupIDs,
+		"status":      params.Status,
 	})
 	return s.client.doJSON(ctx, "GET", "/user"+qs, nil, opts)
+}
+
+// AdminGetUserFilterOptionsParams are the parameters for the admin GetUserFilterOptions method.
+type AdminGetUserFilterOptionsParams struct {
+	// Search is 3 to 100 characters matched against group and subgroup IDs and names.
+	Search string
+	// Limit is the maximum options of each kind (1 to 100, default 25).
+	Limit string
+}
+
+// GetUserFilterOptions returns the group and subgroup options for the admin users list filters, bounded and
+// searchable. Admin only.
+func (s *UsersAdminService) GetUserFilterOptions(ctx context.Context, params AdminGetUserFilterOptionsParams, opts *RequestOptions) (*Response, error) {
+	qs := buildQueryString(map[string]string{
+		"search": params.Search,
+		"limit":  params.Limit,
+	})
+	return s.client.doJSON(ctx, "GET", "/user/filter-options"+qs, nil, opts)
 }
 
 // AdminCreateInternalUserParams are the parameters for the admin CreateInternalUser method.

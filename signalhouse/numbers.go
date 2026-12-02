@@ -350,12 +350,30 @@ type AssignPhoneNumberToCampaignParams struct {
 }
 
 // AssignPhoneNumberToCampaign assigns phone numbers to a campaign. Numbers that are not found, already
-// RELEASED, already assigned to a different campaign, on a mismatched DCA, or (for a 10DLC campaign
-// without a number pool) beyond the remaining 49-number-per-campaign limit are not queued; the response
-// Data holds {message, queued, skipped}, where skipped numbers were rejected individually for one of
-// those reasons rather than failing the whole request. A Toll-Free campaign whose brand reports
-// tollFree.maxNumbersPerCampaign as 1 holds one number: a request that would give it a second is
-// refused with a 400 and nothing is queued.
+// RELEASED, already assigned to a different campaign, on a mismatched DCA, on an Infobip Toll-Free
+// campaign that is not yet ACTIVE, or (for a 10DLC campaign without a number pool) beyond the remaining
+// 49-number-per-campaign limit are not queued; on success the response Data holds {message, queued,
+// skipped}, where skipped numbers were rejected individually for one of those reasons rather than
+// failing the whole request. A Toll-Free campaign whose brand reports tollFree.maxNumbersPerCampaign as
+// 1 holds one number: a request that would give it a second resolves Success: false with a 400 and no
+// Details.
+// Numbers on an Infobip Toll-Free campaign that is not yet ACTIVE (PENDING_DELETE and EXPIRED campaigns
+// instead resolve Success: false for the whole request, with a 400 and no Details) are skipped
+// individually: every number not already skipped for another reason is reported in skipped, and one
+// NUMBER_ASSIGNMENT_FAILED event lists them with the reason "campaign {campaignId} is an Infobip
+// Toll-Free campaign that is not yet ACTIVE (status: {status})". The check runs again when a queued
+// number actually executes: if the campaign has stopped being ACTIVE by then, the still-eligible queued
+// numbers are not assigned, and one NUMBER_ASSIGNMENT_FAILED event lists them with the reason "campaign
+// is an Infobip Toll-Free campaign that is not yet ACTIVE (status: {status})".
+// If every provided number ends up skipped for one of the per-number reasons above, or none fit the
+// campaign's remaining 49-number capacity, the response resolves Success: false with a 400 instead of a
+// 202 with an empty queued array, so a caller can't mistake an all-skipped request for success - in both
+// of these cases only, Details carries the same {queued: [], skipped} breakdown a partial success would
+// have returned. Other failures - none of the submitted numbers exist in the account, the campaign is
+// not found, or the campaign is in a terminal state (PENDING_DELETE/EXPIRED) - also resolve Success:
+// false with a 400 or 404, but carry no Details, since no per-number evaluation ran. None of these
+// server-side rejections are returned as a Go error; only a missing campaignId/phoneNumbers (local
+// validation) or a transport-level failure is.
 func (s *NumbersService) AssignPhoneNumberToCampaign(ctx context.Context, params AssignPhoneNumberToCampaignParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{"campaignId": params.CampaignID}); err != nil {
 		return nil, err

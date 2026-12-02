@@ -100,6 +100,20 @@ type GetMessagesParams struct {
 // Inbound messages also carry inReplyToMessageId: the message the reply answers, absent when there is none. If that
 // message has a parentMessageId, it was an RCS fallback, and the parent is the RCS message you sent.
 func (s *MessagesService) GetMessages(ctx context.Context, params GetMessagesParams, opts *RequestOptions) (*Response, error) {
+	return s.getMessages(ctx, params, nil, opts)
+}
+
+// GetMessagesWithTotal is GetMessages with includeTotal=true: the response is { data, total, page, limit, totalPages,
+// totalExact, partial, countError } instead of the array. total is the number of messages the filters match, counted on the analytics mirror, which can trail the list by seconds, so totalExact is false, except with id, where it is true (total 1, or 0 when no message matches); it
+// is null with countError "FILTER_NOT_COUNTABLE" when SenderPhoneNumber or RecipientPhoneNumber is set, or
+// "COUNT_UNAVAILABLE" when the count could not run, and partial is true when StartDate is before
+// 2026-01-12, the first day the count covers.
+func (s *MessagesService) GetMessagesWithTotal(ctx context.Context, params GetMessagesParams, opts *RequestOptions) (*Response, error) {
+	includeTotal := true
+	return s.getMessages(ctx, params, &includeTotal, opts)
+}
+
+func (s *MessagesService) getMessages(ctx context.Context, params GetMessagesParams, includeTotal *bool, opts *RequestOptions) (*Response, error) {
 	qs := buildQueryString(map[string]string{
 		"id":                   params.ID,
 		"campaignId":           params.CampaignID,
@@ -133,6 +147,7 @@ func (s *MessagesService) GetMessages(ctx context.Context, params GetMessagesPar
 		"billingClass":         params.BillingClass,
 		"deliveredChannel":     params.DeliveredChannel,
 		"isTest":               boolQueryValue(params.IsTest),
+		"includeTotal":         boolQueryValue(includeTotal),
 	})
 	return s.client.doJSON(ctx, "GET", "/message"+qs, nil, opts)
 }
@@ -631,6 +646,18 @@ type GetDncRecordsParams struct {
 // GoogleVoice, ClearSky, Interop, RogueMobile, Standard, IceWireless, Bell, Rogers, Telus, Videotron, SaskTel, Eastlink, Fibernetics), copied from the inbound message that triggered the
 // opt-out.
 func (s *MessagesService) GetDncRecords(ctx context.Context, params GetDncRecordsParams, opts *RequestOptions) (*Response, error) {
+	return s.getDncRecords(ctx, params, nil, opts)
+}
+
+// GetDncRecordsWithTotal is GetDncRecords with includeTotal=true: the response is { data, total, page, limit,
+// totalPages, totalExact, partial, countError } instead of the array. total is the number of records (counted in a separate read, so totalExact is false; keep paging while a page is full) the filters
+// match, or null with countError "COUNT_UNAVAILABLE" when the count could not run.
+func (s *MessagesService) GetDncRecordsWithTotal(ctx context.Context, params GetDncRecordsParams, opts *RequestOptions) (*Response, error) {
+	includeTotal := true
+	return s.getDncRecords(ctx, params, &includeTotal, opts)
+}
+
+func (s *MessagesService) getDncRecords(ctx context.Context, params GetDncRecordsParams, includeTotal *bool, opts *RequestOptions) (*Response, error) {
 	qs := buildQueryString(map[string]string{
 		"groupId":        params.GroupID,
 		"subgroupId":     params.SubgroupID,
@@ -649,6 +676,7 @@ func (s *MessagesService) GetDncRecords(ctx context.Context, params GetDncRecord
 		"region":         params.Region,
 		"regionScopes":   params.RegionScopes,
 		"dateBounds":     params.DateBounds,
+		"includeTotal":   boolQueryValue(includeTotal),
 	})
 	return s.client.doJSON(ctx, "GET", "/message/dnc"+qs, nil, opts)
 }

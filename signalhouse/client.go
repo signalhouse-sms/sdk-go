@@ -38,6 +38,13 @@ type Config struct {
 }
 
 // Response is the standardized response returned by all SDK methods.
+//
+// To build one yourself, for example in a test fake, use NewResponse with WithData, WithError and WithDetails.
+// Reading the fields works as before.
+//
+// Unkeyed (positional) composite literals of Response, such as Response{true, nil, 200, "", nil}, are deprecated
+// and stop compiling in the next major release, when Response gains fields. Use NewResponse, or keyed fields
+// (Response{Success: true, Status: 200}), instead.
 type Response struct {
 	Success bool            `json:"success"`
 	Data    json.RawMessage `json:"data,omitempty"`
@@ -46,6 +53,36 @@ type Response struct {
 	// Details is the API error body's "details" value (an object or array) on a non-2xx response, nil when the
 	// body has none. Unmarshal it to read fields such as code and retryAfterSeconds on a connector cap response.
 	Details json.RawMessage `json:"details,omitempty"`
+}
+
+// ResponseOption sets an optional field on a Response built by NewResponse.
+type ResponseOption func(*Response)
+
+// NewResponse returns a Response with the given outcome and HTTP status, then applies opts in order.
+//
+//	signalhouse.NewResponse(true, 200, signalhouse.WithData(json.RawMessage(`{"id":"B1"}`)))
+//	signalhouse.NewResponse(false, 400, signalhouse.WithError("Error message"))
+func NewResponse(success bool, status int, opts ...ResponseOption) *Response {
+	resp := &Response{Success: success, Status: status}
+	for _, opt := range opts {
+		opt(resp)
+	}
+	return resp
+}
+
+// WithData sets Response.Data, the raw JSON body.
+func WithData(data json.RawMessage) ResponseOption {
+	return func(r *Response) { r.Data = data }
+}
+
+// WithError sets Response.Error, the error message.
+func WithError(message string) ResponseOption {
+	return func(r *Response) { r.Error = message }
+}
+
+// WithDetails sets Response.Details, the API error body's "details" value.
+func WithDetails(details json.RawMessage) ResponseOption {
+	return func(r *Response) { r.Details = details }
 }
 
 // RequestOptions holds per-request overrides.
@@ -315,11 +352,7 @@ func (c *Client) executeRequest(req *http.Request) (*Response, error) {
 	}
 
 	if resp.StatusCode >= 200 && resp.StatusCode < 300 {
-		return &Response{
-			Success: true,
-			Data:    json.RawMessage(respBody),
-			Status:  resp.StatusCode,
-		}, nil
+		return NewResponse(true, resp.StatusCode, WithData(json.RawMessage(respBody))), nil
 	}
 
 	// Try to extract error message from response body
@@ -337,10 +370,5 @@ func (c *Client) executeRequest(req *http.Request) (*Response, error) {
 		details = errResp.Details
 	}
 
-	return &Response{
-		Success: false,
-		Status:  resp.StatusCode,
-		Error:   errMsg,
-		Details: details,
-	}, nil
+	return NewResponse(false, resp.StatusCode, WithError(errMsg), WithDetails(details)), nil
 }

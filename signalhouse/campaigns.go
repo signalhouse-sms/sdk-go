@@ -190,6 +190,9 @@ type CreateCampaignData struct {
 	// SampleMediaIDs (10DLC only) lists up to 5 mediaIds returned by UploadSampleMedia, attached to the
 	// TCR campaign as sample MMS media for carrier review.
 	SampleMediaIDs []string `json:"sampleMediaIds,omitempty"`
+	// ComplianceScanID is the optional id of the website compliance scan run before submitting (at most 64
+	// characters). It is stored for Signal House registration analytics and never sent to a registrar or carrier.
+	ComplianceScanID string `json:"complianceScanId,omitempty"`
 }
 
 // CreateCampaignParams are the parameters for the CreateCampaign method.
@@ -268,6 +271,9 @@ type CreateTollFreeCampaignData struct {
 	// PhoneNumbers must list 1 up to the brand's tollFree.maxNumbersPerCampaign Toll-Free numbers (at most 5), on the
 	// brand's toll-free carrier, or the campaign is refused. They are locked to the campaign once assigned.
 	PhoneNumbers []string `json:"phoneNumbers"`
+	// ComplianceScanID is the optional id of the website compliance scan run before submitting (at most 64
+	// characters). It is stored for Signal House registration analytics and never sent to a registrar or carrier.
+	ComplianceScanID string `json:"complianceScanId,omitempty"`
 }
 
 // CreateTollFreeCampaignParams are the parameters for the CreateTollFreeCampaign method.
@@ -326,6 +332,9 @@ type CreateShortCodeCampaignData struct {
 	Sample3                string                   `json:"sample3"`
 	Tag                    string                   `json:"tag,omitempty"`
 	ShortCode              ShortCodeCampaignDetails `json:"shortCode"`
+	// ComplianceScanID is the optional id of the website compliance scan run before submitting (at most 64
+	// characters). It is stored for Signal House registration analytics and never sent to a registrar or carrier.
+	ComplianceScanID string `json:"complianceScanId,omitempty"`
 }
 
 // CreateShortCodeCampaignParams are the parameters for the CreateShortCodeCampaign method.

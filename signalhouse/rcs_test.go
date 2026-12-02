@@ -269,6 +269,18 @@ func TestGetMessagesForwardsRcsFilters(t *testing.T) {
 	if last.method != "GET" || last.uri != "/message?billingClass=RICH&bulkId=B1&deliveredChannel=sms&endDate=2026-11-02&fallbackReason=TTL_EXPIRED&groupId=G1&isTest=false&startDate=2026-11-01&templateId=T1&templateVersion=3" {
 		t.Fatalf("getMessages contract: %s", last.uri)
 	}
+	if _, err := client.Messages.GetMessagesWithTotal(context.Background(), GetMessagesParams{GroupID: "G1"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last.uri != "/message?groupId=G1&includeTotal=true" {
+		t.Fatalf("getMessages includeTotal: %s", last.uri)
+	}
+	if _, err := client.Messages.GetDncRecordsWithTotal(context.Background(), GetDncRecordsParams{GroupID: "G1"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last.uri != "/message/dnc?groupId=G1&includeTotal=true" {
+		t.Fatalf("getDncRecords includeTotal: %s", last.uri)
+	}
 }
 
 func TestRcsAgentAssetUpload(t *testing.T) {

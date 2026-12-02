@@ -101,6 +101,9 @@ type CreateBrandData struct {
 	Tag                  []string `json:"tag,omitempty"`
 	Mock                 *bool    `json:"mock,omitempty"`
 	BusinessContactEmail string   `json:"businessContactEmail,omitempty"`
+	// ComplianceScanID is the optional id of the website compliance scan run before submitting (at most 64
+	// characters). It is stored for Signal House registration analytics and never sent to a registrar or carrier.
+	ComplianceScanID string `json:"complianceScanId,omitempty"`
 }
 
 // CreateBrandParams are the parameters for the CreateBrand method.
@@ -180,6 +183,9 @@ type CreateTollFreeBrandData struct {
 	TermsAndConditionsLink string               `json:"termsAndConditionsLink,omitempty"`
 	LandingID              string               `json:"landingId,omitempty"`
 	Country                string               `json:"country,omitempty"`
+	// ComplianceScanID is the optional id of the website compliance scan run before submitting (at most 64
+	// characters). It is stored for Signal House registration analytics and never sent to a registrar or carrier.
+	ComplianceScanID string `json:"complianceScanId,omitempty"`
 }
 
 // CreateTollFreeBrandParams are the parameters for the CreateTollFreeBrand method.
@@ -239,6 +245,9 @@ type CreateShortCodeBrandData struct {
 	PrivacyPolicyLink      string                `json:"privacyPolicyLink,omitempty"`
 	TermsAndConditionsLink string                `json:"termsAndConditionsLink,omitempty"`
 	ShortCode              ShortCodeBrandDetails `json:"shortCode"`
+	// ComplianceScanID is the optional id of the website compliance scan run before submitting (at most 64
+	// characters). It is stored for Signal House registration analytics and never sent to a registrar or carrier.
+	ComplianceScanID string `json:"complianceScanId,omitempty"`
 }
 
 // CreateShortCodeBrandParams are the parameters for CreateShortCodeBrand.

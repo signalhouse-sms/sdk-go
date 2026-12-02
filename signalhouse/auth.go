@@ -36,8 +36,9 @@ type LoginParams struct {
 	DeviceToken string `json:"deviceToken,omitempty"`
 }
 
-// Login authenticates a user with email and password. The response holds a token, or
-// mfaRequired + challengeId when the account has 2FA on, or a token plus twoFactorSetupRequired
+// Login authenticates a user with email and password. The response holds a token and the
+// signed-in user's role (for feature-gating), or mfaRequired + challengeId when the account has
+// 2FA on, or a token and role plus twoFactorSetupRequired
 // (a setup-only session) when the user's group requires 2FA and they haven't turned it on.
 func (s *AuthService) Login(ctx context.Context, params LoginParams, opts *RequestOptions) (*Response, error) {
 	return s.client.doJSON(ctx, "POST", "/auth", params, opts)

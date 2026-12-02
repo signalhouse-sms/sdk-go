@@ -210,6 +210,15 @@ func TestRegistrationTransport(t *testing.T) {
 			t.Fatalf("%s must not be sent at the top level", legacy)
 		}
 	}
+	if _, present := last.body["complianceScanId"]; present {
+		t.Fatal("an unset complianceScanId must be omitted")
+	}
+	if _, err := client.Registrations.CreateRegistration(ctx, CreateRegistrationParams{
+		Region: "GB", Type: "VIRTUAL_LONG_CODE", SubgroupID: "S1",
+		Capabilities: []string{"SMS"}, Data: map[string]any{"quantity": 1}, ComplianceScanID: "SCAN-1",
+	}, nil); err != nil || last.body["complianceScanId"] != "SCAN-1" {
+		t.Fatalf("complianceScanId must be sent at the top level: %v %v", last.body, err)
+	}
 	if _, err := client.Registrations.CreateRegistration(ctx, CreateRegistrationParams{Region: "GB", Type: "VIRTUAL_LONG_CODE"}, nil); err == nil {
 		t.Fatal("missing subgroupId must fail before transport")
 	}
