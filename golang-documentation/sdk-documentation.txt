@@ -588,6 +588,11 @@ MESSAGES  (client.Messages)
       MessageBody, StatusCallbackURL, EnableShortlink},
       *RequestOptions) (*Response, error)
     Send an SMS message.
+    Test numbers 19999990000 to 19999990359 simulate a delivery outcome: a
+    request whose recipients are all test numbers returns { simulated: true,
+    webhooks } and no message is recorded, sent or charged. Mixing test numbers with
+    any other recipient is rejected with 400 and details.code
+    MIXED_TEST_RECIPIENTS; send them separately.
     Required: SenderPhoneNumber, RecipientPhoneNumbers, MessageBody
 
   SendMMS(ctx, SendMMSParams{SenderPhoneNumber, RecipientPhoneNumbers,
@@ -595,6 +600,11 @@ MESSAGES  (client.Messages)
       EnableCompression, Images},
       *RequestOptions) (*Response, error)
     Send an MMS message with media attachments.
+    Test numbers 19999990000 to 19999990359 simulate a delivery outcome: a
+    request whose recipients are all test numbers returns { simulated: true,
+    webhooks } and no message is recorded, sent or charged. Mixing test numbers with
+    any other recipient is rejected with 400 and details.code
+    MIXED_TEST_RECIPIENTS; send them separately.
     Uses multipart/form-data automatically.
     Required: SenderPhoneNumber, RecipientPhoneNumbers, MessageBody
 
@@ -603,6 +613,11 @@ MESSAGES  (client.Messages)
       EnableShortlink, EnableCompression, Images},
       *RequestOptions) (*Response, error)
     Send a group MMS message.
+    Test numbers 19999990000 to 19999990359 simulate a delivery outcome: a
+    request whose recipients are all test numbers returns { simulated: true,
+    webhooks } and no message is recorded, sent or charged. Mixing test numbers with
+    any other recipient is rejected with 400 and details.code
+    MIXED_TEST_RECIPIENTS; send them separately.
     Uses multipart/form-data automatically.
     Required: SenderPhoneNumber, RecipientPhoneNumbers, MessageBody
 
