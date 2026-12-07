@@ -523,6 +523,7 @@ type GetAnalyticsByErrorCodeParams struct {
 
 // GetAnalyticsByErrorCode returns a paginated breakdown of failed messages grouped by error code.
 // Each row contains per-channel (sms/mms/p2p) error counts plus an enriched description.
+// The response's page and limit are always JSON numbers (the validated values, defaults 1 and 50).
 func (s *MessagesService) GetAnalyticsByErrorCode(ctx context.Context, params GetAnalyticsByErrorCodeParams, opts *RequestOptions) (*Response, error) {
 	qs := buildQueryString(map[string]string{
 		"groupId":        params.GroupID,
@@ -747,6 +748,7 @@ type SendSMSParams struct {
 // all test numbers gets the response body { simulated: true, webhooks } and no message is recorded, sent or charged. Mixing
 // test numbers with any other recipient is rejected with 400 and details.code MIXED_TEST_RECIPIENTS;
 // send them separately.
+// details.testPhoneNumbers and details.realPhoneNumbers list the test numbers and the other recipients.
 func (s *MessagesService) SendSMS(ctx context.Context, params SendSMSParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{
 		"senderPhoneNumber": params.SenderPhoneNumber,
@@ -858,6 +860,7 @@ type SendMMSParams struct {
 // all test numbers gets the response body { simulated: true, webhooks } and no message is recorded, sent or charged. Mixing
 // test numbers with any other recipient is rejected with 400 and details.code MIXED_TEST_RECIPIENTS;
 // send them separately.
+// details.testPhoneNumbers and details.realPhoneNumbers list the test numbers and the other recipients.
 func (s *MessagesService) SendMMS(ctx context.Context, params SendMMSParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{
 		"senderPhoneNumber": params.SenderPhoneNumber,
@@ -906,6 +909,7 @@ type SendGroupMessageParams struct {
 // all test numbers gets the response body { simulated: true, webhooks } and no message is recorded, sent or charged. Mixing
 // test numbers with any other recipient is rejected with 400 and details.code MIXED_TEST_RECIPIENTS;
 // send them separately.
+// details.testPhoneNumbers and details.realPhoneNumbers list the test numbers and the other recipients.
 func (s *MessagesService) SendGroupMessage(ctx context.Context, params SendGroupMessageParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{
 		"senderPhoneNumber": params.SenderPhoneNumber,

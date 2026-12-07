@@ -226,8 +226,9 @@ type ConnectOntraportParams struct {
 // ConnectOntraport connects (or reconnects) a group's Ontraport account. The API Key and App ID are
 // verified with a read-only call to Ontraport before anything is stored; a bad pair returns an error
 // rather than saving. Returns the Ontraport connection status ({ connected, webhookUrl, enabled }).
-// Requires a Signal House Admin to have enabled featureFlags.ontraportIntegration for the group first
-// (opt-in, off by default) - otherwise this returns a validation error.
+// Requires featureFlags.ontraportIntegration to be on for the group - it defaults to true for new
+// groups, but a Signal House Admin can turn it off as a kill switch, in which case this returns a
+// validation error.
 func (s *GroupsService) ConnectOntraport(ctx context.Context, params ConnectOntraportParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{
 		"groupId": params.GroupID,

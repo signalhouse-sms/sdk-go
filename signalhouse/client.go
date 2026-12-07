@@ -188,6 +188,7 @@ func NewClient(cfg Config) (*Client, error) {
 	c.Voice.Tokens = &VoiceTokensService{client: c}
 	c.Voice.PushCredentials = &VoicePushCredentialsService{client: c}
 	c.Voice.PushDevices = &VoicePushDevicesService{client: c}
+	c.Voice.Webhooks = &VoiceWebhooksService{client: c}
 	c.Webhooks = &WebhooksService{client: c}
 
 	// Initialize admin sub-services when enabled

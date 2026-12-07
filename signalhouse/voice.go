@@ -43,4 +43,7 @@ type VoiceService struct {
 
 	// PushDevices — mobile push: register a device (called by the app with its voice token).
 	PushDevices *VoicePushDevicesService
+
+	// Webhooks — webhook endpoints for call, recording and conference events.
+	Webhooks *VoiceWebhooksService
 }
