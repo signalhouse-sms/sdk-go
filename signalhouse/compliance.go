@@ -6,6 +6,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/url"
+	"strings"
 )
 
 // ComplianceService handles the compliance cases under /compliance. Signal House opens a case when a carrier
@@ -29,7 +30,7 @@ type GetCasesParams struct {
 	ObjectID string
 	// SubgroupID returns only cases in this subgroup.
 	SubgroupID string
-	// Suspended set to true returns cases with an open suspension or hold, and to false the rest. nil omits it.
+	// Suspended set to true returns cases with an open suspension, and to false the rest. nil omits it.
 	Suspended *bool
 	// From returns cases opened on or after this ISO 8601 time.
 	From string
@@ -166,4 +167,119 @@ func (s *ComplianceService) GetFile(ctx context.Context, params GetFileParams, o
 	}
 	path := fmt.Sprintf("/compliance/files/%s", url.PathEscape(params.FileID))
 	return s.client.doJSON(ctx, "GET", path, nil, opts)
+}
+
+// GetMeasuresParams are the parameters for the GetMeasures method. Empty fields are left out of the query.
+type GetMeasuresParams struct {
+	// GroupID is a group you can view; the API defaults to your active group.
+	GroupID string
+	// Scope is group (the API default), subgroup, brand, campaign or number.
+	Scope string
+	// ID is the subgroup, brand, campaign or number. Required unless Scope is group.
+	ID string
+	// Days is today, 7 (the API default), 30 or 90; each counts today.
+	Days string
+	// Children also breaks the entity down by subgroup, brand, campaign or number.
+	Children string
+}
+
+// GetMeasures returns one entity's compliance measures for a range: counts, the period before, each measure
+// against Signal House's lines, the 7-day health, the standing and, for your group, the open items, as
+// {scope, id, groupId, days, window, updatedAt, entity, messaging, voice, health, standing, openItems?, children?}.
+// Roles: api, admin, developer, billing, user.
+func (s *ComplianceService) GetMeasures(ctx context.Context, params GetMeasuresParams, opts *RequestOptions) (*Response, error) {
+	qs := buildQueryString(map[string]string{
+		"groupId":  params.GroupID,
+		"scope":    params.Scope,
+		"id":       params.ID,
+		"days":     params.Days,
+		"children": params.Children,
+	})
+	return s.client.doJSON(ctx, "GET", "/compliance/measures"+qs, nil, opts)
+}
+
+// GetMeasureSeriesParams are the parameters for the GetMeasureSeries method. Empty fields are left out of the query.
+type GetMeasureSeriesParams struct {
+	// GroupID is a group you can view; the API defaults to your active group.
+	GroupID string
+	// Scope is group (the API default), subgroup, brand, campaign or number.
+	Scope string
+	// ID is the subgroup, brand, campaign or number. Required unless Scope is group.
+	ID string
+	// Days is 14, 30 (the API default) or 90.
+	Days string
+}
+
+// GetMeasureSeries returns daily message counts for one entity and its group, for a trend chart, with the
+// entity's suspensions in the range, as {scope, id, days, points, lines, suspensions}.
+// Roles: api, admin, developer, billing, user.
+func (s *ComplianceService) GetMeasureSeries(ctx context.Context, params GetMeasureSeriesParams, opts *RequestOptions) (*Response, error) {
+	qs := buildQueryString(map[string]string{
+		"groupId": params.GroupID,
+		"scope":   params.Scope,
+		"id":      params.ID,
+		"days":    params.Days,
+	})
+	return s.client.doJSON(ctx, "GET", "/compliance/measures/series"+qs, nil, opts)
+}
+
+// GetStatusesParams are the parameters for the GetStatuses method.
+type GetStatusesParams struct {
+	// GroupID is a group you can view; the API defaults to your active group.
+	GroupID string
+	// Level is subgroup, brand, campaign or number. Required.
+	Level string
+	// IDs lists up to 100 ids of that level, sent as one comma-separated value. Required.
+	IDs []string
+	// Days is today, 7 (the API default), 30 or 90.
+	Days string
+}
+
+// GetStatuses returns the compliance standing of each item on one page of a list, from one request, as
+// {days, statuses}, keyed by id. Numbers also return calls: {places, blocked, labels}.
+// Roles: api, admin, developer, billing, user.
+func (s *ComplianceService) GetStatuses(ctx context.Context, params GetStatusesParams, opts *RequestOptions) (*Response, error) {
+	ids := strings.Join(params.IDs, ",")
+	if err := require(map[string]string{"level": params.Level}); err != nil {
+		return nil, err
+	}
+	if err := require(map[string]string{"ids": ids}); err != nil {
+		return nil, err
+	}
+	qs := buildQueryString(map[string]string{
+		"groupId": params.GroupID,
+		"level":   params.Level,
+		"ids":     ids,
+		"days":    params.Days,
+	})
+	return s.client.doJSON(ctx, "GET", "/compliance/statuses"+qs, nil, opts)
+}
+
+// GetFlaggedMessagesParams are the parameters for the GetFlaggedMessages method. Empty fields are left out of the
+// query.
+type GetFlaggedMessagesParams struct {
+	// GroupID is a group you can view; the API defaults to your active group.
+	GroupID string
+	// Days is today, 7 (the API default), 30 or 90.
+	Days string
+	// Category returns only this reason, for example Phishing.
+	Category string
+	// Page is the page number, from 1.
+	Page string
+	// Limit is the messages per page, 1-100.
+	Limit string
+}
+
+// GetFlaggedMessages returns the messages Signal House's content check stopped before sending, newest first, as
+// {data, total, page, limit, totalPages, categories, counts}. The recipient shows only its last 4 digits.
+// Roles: api, admin, developer, billing, user.
+func (s *ComplianceService) GetFlaggedMessages(ctx context.Context, params GetFlaggedMessagesParams, opts *RequestOptions) (*Response, error) {
+	qs := buildQueryString(map[string]string{
+		"groupId":  params.GroupID,
+		"days":     params.Days,
+		"category": params.Category,
+		"page":     params.Page,
+		"limit":    params.Limit,
+	})
+	return s.client.doJSON(ctx, "GET", "/compliance/flagged"+qs, nil, opts)
 }

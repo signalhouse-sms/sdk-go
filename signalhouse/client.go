@@ -111,6 +111,7 @@ type Client struct {
 	Campaigns  *CampaignsService
 	Compliance *ComplianceService
 	Groups     *GroupsService
+	Insights   *InsightsService
 	Landings   *LandingsService
 	Messages   *MessagesService
 	// Templates is the message template API (/template).
@@ -159,6 +160,7 @@ func NewClient(cfg Config) (*Client, error) {
 	c.Campaigns = &CampaignsService{client: c, enableAdmin: cfg.EnableAdmin}
 	c.Compliance = &ComplianceService{client: c}
 	c.Groups = &GroupsService{client: c, enableAdmin: cfg.EnableAdmin}
+	c.Insights = &InsightsService{client: c}
 	c.Landings = &LandingsService{client: c}
 	c.Messages = &MessagesService{client: c}
 	c.Templates = &TemplatesService{client: c}

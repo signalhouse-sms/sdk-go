@@ -38,6 +38,9 @@ type GetCampaignsParams struct {
 	// campaignId or brandId. Free text matches campaignId, and also brandId on a staff read of every campaign. Each
 	// term is 3 to 100 characters; at most 5 values. Each value is sent as its own search key.
 	Search []string
+	// IncludeTotal, when true with GroupID, Page and Limit, returns { data, total, page, limit, totalPages } instead of
+	// the array.
+	IncludeTotal *bool
 }
 
 // GetCampaigns returns a list of campaigns with optional filters.
@@ -75,6 +78,7 @@ func (s *CampaignsService) GetCampaigns(ctx context.Context, params GetCampaigns
 		"limit":            params.Limit,
 		"status":           params.Status,
 		"registrationType": params.RegistrationType,
+		"includeTotal":     boolQueryValue(params.IncludeTotal),
 	}, map[string][]string{"search": params.Search})
 	return s.client.doJSON(ctx, "GET", "/campaign"+qs, nil, opts)
 }

@@ -43,6 +43,9 @@ type GetPhoneNumbersParams struct {
 	// phoneNumber or friendlyName; a phone-like term matches the number's digits. Each term is 3 to 100 characters;
 	// at most 5 values. Each value is sent as its own search key.
 	Search []string
+	// IncludeTotal, when true with GroupID, Page and Limit, returns { data, total, page, limit, totalPages } instead of
+	// the array.
+	IncludeTotal *bool
 }
 
 // GetPhoneNumbers returns a list of phone numbers with optional filters.
@@ -75,6 +78,7 @@ func (s *NumbersService) GetPhoneNumbers(ctx context.Context, params GetPhoneNum
 		"limit":                  params.Limit,
 		"currentTollFreeCarrier": boolQueryValue(params.CurrentTollFreeCarrier),
 		"released":               boolQueryValue(params.Released),
+		"includeTotal":           boolQueryValue(params.IncludeTotal),
 	}, map[string][]string{"search": params.Search})
 	return s.client.doJSON(ctx, "GET", "/number"+qs, nil, opts)
 }

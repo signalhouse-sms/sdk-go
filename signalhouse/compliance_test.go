@@ -91,6 +91,45 @@ func TestComplianceTransport(t *testing.T) {
 	if _, err := compliance.GetFile(ctx, GetFileParams{}, nil); err == nil || !strings.Contains(err.Error(), "fileId") {
 		t.Fatalf("missing fileId must fail before transport: %v", err)
 	}
+
+	if _, err := compliance.GetMeasures(ctx, GetMeasuresParams{Scope: "campaign", ID: "C3PW9NE", Days: "30", Children: "number"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last.method != "GET" || last.uri != "/compliance/measures?children=number&days=30&id=C3PW9NE&scope=campaign" || last.body != nil {
+		t.Fatalf("measures contract: %s %s %v", last.method, last.uri, last.body)
+	}
+	if _, err := compliance.GetMeasures(ctx, GetMeasuresParams{}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last.uri != "/compliance/measures" {
+		t.Fatalf("measures sends no empty params: %s", last.uri)
+	}
+	if _, err := compliance.GetMeasureSeries(ctx, GetMeasureSeriesParams{Scope: "number", ID: "15125550100", Days: "14"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last.method != "GET" || last.uri != "/compliance/measures/series?days=14&id=15125550100&scope=number" {
+		t.Fatalf("series contract: %s %s", last.method, last.uri)
+	}
+
+	if _, err := compliance.GetStatuses(ctx, GetStatusesParams{Level: "number", IDs: []string{"15125550100", "15125550101"}}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last.method != "GET" || last.uri != "/compliance/statuses?ids=15125550100%2C15125550101&level=number" {
+		t.Fatalf("statuses contract: %s %s", last.method, last.uri)
+	}
+	if _, err := compliance.GetStatuses(ctx, GetStatusesParams{IDs: []string{"1"}}, nil); err == nil || !strings.Contains(err.Error(), "level") {
+		t.Fatalf("missing level must fail before transport: %v", err)
+	}
+	if _, err := compliance.GetStatuses(ctx, GetStatusesParams{Level: "number"}, nil); err == nil || !strings.Contains(err.Error(), "ids") {
+		t.Fatalf("missing ids must fail before transport: %v", err)
+	}
+
+	if _, err := compliance.GetFlaggedMessages(ctx, GetFlaggedMessagesParams{Days: "7", Category: "Phishing", Page: "2", Limit: "25"}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last.method != "GET" || last.uri != "/compliance/flagged?category=Phishing&days=7&limit=25&page=2" {
+		t.Fatalf("flagged contract: %s %s", last.method, last.uri)
+	}
 }
 
 func TestComplianceFiles(t *testing.T) {

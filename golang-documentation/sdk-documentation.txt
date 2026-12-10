@@ -354,8 +354,10 @@ BRANDS  (client.Brands)
 CAMPAIGNS  (client.Campaigns)
 --------------------------------------------------------------------------------
   GetCampaigns(ctx, GetCampaignsParams{ID, BrandID, SubgroupID, GroupID,
-      Page, Limit, Status, Search}, *RequestOptions) (*Response, error)
+      Page, Limit, Status, Search, IncludeTotal}, *RequestOptions) (*Response, error)
     List campaigns with filters.
+    IncludeTotal (*bool): with GroupID, Page and Limit, true returns
+    { data, total, page, limit, totalPages } instead of the array.
     Search ([]string): each value is sent as its own search key, and every
     value must match. A value is free text or "field:term", where field is
     campaignId or brandId. Free text matches campaignId, and also brandId on
@@ -440,6 +442,39 @@ COMPLIANCE  (client.Compliance)
     GET /compliance/files/:fileId. Downloads a compliance file. The body is
     the raw file, not JSON: Response.Data holds the bytes unchanged.
     Required: FileID. Roles: api, admin, developer, billing, user.
+
+  GetMeasures(ctx, GetMeasuresParams{GroupID, Scope, ID, Days, Children},
+      *RequestOptions) (*Response, error)
+    GET /compliance/measures. One entity's measures against Signal House's
+    lines for today, 7, 30 or 90 days: messaging and voice counts and judged
+    measures, the 7-day health, the standing (good, over, suspended or idle)
+    and, for your group, openItems. Scope: group (default), subgroup, brand,
+    campaign or number; ID is required unless Scope is group. Children adds a
+    breakdown by subgroup, brand, campaign or number.
+    Roles: api, admin, developer, billing, user.
+
+  GetMeasureSeries(ctx, GetMeasureSeriesParams{GroupID, Scope, ID, Days},
+      *RequestOptions) (*Response, error)
+    GET /compliance/measures/series. Daily message counts for the entity and
+    your group over 14, 30 (default) or 90 days, the lines, and the entity's
+    suspensions in the range. Returns { scope, id, days, points, lines,
+    suspensions }. Roles: api, admin, developer, billing, user.
+
+  GetStatuses(ctx, GetStatusesParams{GroupID, Level, IDs, Days},
+      *RequestOptions) (*Response, error)
+    GET /compliance/statuses. The standing of up to 100 subgroups, brands,
+    campaigns or numbers in one request, keyed by id. Level: subgroup, brand,
+    campaign or number. IDs ([]string) is sent as one comma-separated value.
+    Numbers also return calls: { places, blocked, labels }. Returns { days, statuses }.
+    Required: Level, IDs. Roles: api, admin, developer, billing, user.
+
+  GetFlaggedMessages(ctx, GetFlaggedMessagesParams{GroupID, Days, Category,
+      Page, Limit}, *RequestOptions) (*Response, error)
+    GET /compliance/flagged. The messages the content check stopped before
+    sending, newest first, with the count per reason. The recipient shows only
+    its last 4 digits. Limit: 1-100. Returns { data, total, page, limit,
+    totalPages, categories, counts }.
+    Roles: api, admin, developer, billing, user.
 
   Set RequestOptions.IdempotencyKey on AnswerRequirement and UploadFile to
   make a retry safe (see IDEMPOTENT REQUESTS).
@@ -1029,8 +1064,10 @@ NUMBERS  (client.Numbers)
 --------------------------------------------------------------------------------
   GetPhoneNumbers(ctx, GetPhoneNumbersParams{PhoneNumber, CampaignID,
       RegistrationID, BrandID, SubgroupID, GroupID, Page, Limit,
-      CurrentTollFreeCarrier, Released, Search}, *RequestOptions) (*Response, error)
+      CurrentTollFreeCarrier, Released, Search, IncludeTotal}, *RequestOptions) (*Response, error)
     List your phone numbers with filters.
+    IncludeTotal (*bool): with GroupID, Page and Limit, true returns
+    { data, total, page, limit, totalPages } instead of the array.
     RegistrationID: filter to numbers provisioned under this registration.
     CurrentTollFreeCarrier (*bool): with GroupID or SubgroupID, true returns
     only the toll-free numbers a new toll-free campaign in that group can use.

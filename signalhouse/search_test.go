@@ -84,3 +84,25 @@ func TestListSearchQueries(t *testing.T) {
 		})
 	}
 }
+
+func TestListIncludeTotalQueries(t *testing.T) {
+	server, last := newCaptureServer(t)
+	client, err := NewClient(Config{APIKey: "test", BaseURL: server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	on := true
+	if _, err := client.Campaigns.GetCampaigns(ctx, GetCampaignsParams{GroupID: "G1", Page: "1", Limit: "25", IncludeTotal: &on}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last.uri != "/campaign?groupId=G1&includeTotal=true&limit=25&page=1" {
+		t.Fatalf("GetCampaigns includeTotal: %s", last.uri)
+	}
+	if _, err := client.Numbers.GetPhoneNumbers(ctx, GetPhoneNumbersParams{GroupID: "G1", Page: "1", Limit: "25", IncludeTotal: &on}, nil); err != nil {
+		t.Fatal(err)
+	}
+	if last.uri != "/number?groupId=G1&includeTotal=true&limit=25&page=1" {
+		t.Fatalf("GetPhoneNumbers includeTotal: %s", last.uri)
+	}
+}
