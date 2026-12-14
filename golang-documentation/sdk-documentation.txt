@@ -539,6 +539,45 @@ GROUPS  (client.Groups)
     than saving. Required: GroupID, APIKey, AppID.
 
 
+INSIGHTS  (client.Insights)
+--------------------------------------------------------------------------------
+  Roles: api, admin, developer, billing, user. Rates are percentages, unrounded;
+  responseRate is replies per 100 sends, so it goes above 100 when replies
+  outnumber sends. Text with emphasis is { text, highlights }, each highlight a
+  { start, end } range in Unicode code points (end exclusive). The routes return
+  404 until AI Insights is enabled on the API.
+
+  GetInsightReport(ctx, GetInsightReportParams{GroupID, Level, ID,
+      WindowDays, StartDate, EndDate, DateBounds}, *RequestOptions)
+      (*Response, error)
+    GET /insights. The AI Insights report for one campaign, brand, subgroup or
+    the whole account. Level is "account", "subgroup", "brand" or "campaign"
+    (required); ID is required below the account level. WindowDays is 1, 7
+    or 30 (default 7). Without StartDate and EndDate, the figures come from
+    the hourly report (UTC days); with both, they are read for your own dates
+    (DateBounds "day", the default, or "exact"). status is ready, collecting
+    or disabled.
+    WindowDays is a string ("1", "7" or "30").
+
+  GetReplyInsights(ctx, GetReplyInsightsParams{GroupID, StartDate, EndDate,
+      DateBounds, SubgroupID, BrandID, CampaignID, PhoneNumber, Carrier,
+      Channel, Region}, *RequestOptions) (*Response, error)
+    GET /insights/replies. What the replies in a date range were about: counts,
+    sentiment, themes by intent and up to 3 notable items. StartDate and
+    EndDate are required by the API; the range is at most 31 days. Filters
+    work as on Messages.GetAnalytics.
+    Multi-value filters are comma-joined strings, except
+    Carrier, a []string sent as repeated keys, because a comma is read as
+    part of a carrier name.
+
+  GetMessageInsight(ctx, GetMessageInsightParams{GroupID, ID},
+      *RequestOptions) (*Response, error)
+    GET /insights/message. The AI read of one message by its _id: a reply's
+    intent and, when matched, the message it answered; a sent message's
+    template figures for the last 7 days. status is ready or disabled.
+    Required: ID.
+
+
 LANDINGS  (client.Landings)
 --------------------------------------------------------------------------------
   GetLandings(ctx, GetLandingsParams{LandingID},

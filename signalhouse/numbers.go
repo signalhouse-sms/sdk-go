@@ -162,6 +162,9 @@ type PurchaseTollFreeNumbersParams struct {
 // Toll-Free numbers are ordered by quantity (not picked individually) and provisioned
 // asynchronously; per-number completion is delivered via webhook/polling, not in this response.
 // Poll the returned orderId with GetTollFreeOrderStatus.
+//
+// A 503 TOLL_FREE_ORDER_INCOMPLETE means only some of the order was queued (details: orderId, queued, quantity).
+// Retry it with the same Idempotency-Key and the same body, never a new key: a new key orders every number again.
 func (s *NumbersService) PurchaseTollFreeNumbers(ctx context.Context, params PurchaseTollFreeNumbersParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{"subgroupId": params.SubgroupID}); err != nil {
 		return nil, err
