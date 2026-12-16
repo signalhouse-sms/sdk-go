@@ -694,6 +694,11 @@ type PauseAgentConversationData struct {
 	// Reason is why the conversation is paused: "human_reply" (a person replied by hand)
 	// or "manual" (the default when omitted).
 	Reason string `json:"reason,omitempty"`
+	// ExpectedSubgroupID is the subgroup you believe the number's agent belongs to; nil omits
+	// it. If the number belongs to another subgroup, the call returns 409 and changes nothing.
+	// An empty string is sent, and the API refuses it. nil pauses with no owner check, so do
+	// not pass the result of an owner lookup that came back empty as nil.
+	ExpectedSubgroupID *string `json:"expectedSubgroupId,omitempty"`
 }
 
 // PauseAgentConversationParams are the parameters for PauseAgentConversation.
@@ -705,14 +710,16 @@ type PauseAgentConversationParams struct {
 	// ContactIdentifier is the contact's number: 10 to 15 digits, country code included,
 	// no "+".
 	ContactIdentifier string
-	// PauseData is the optional pause reason; the zero value sends an empty object.
+	// PauseData is the optional pause reason and expected subgroup; the zero value sends an
+	// empty object.
 	PauseData PauseAgentConversationData
 }
 
 // PauseAgentConversation pauses an agent on one conversation (its number + one contact).
 // The agent stops answering that contact on that number until the conversation is
 // resumed; there is no timer. The conversation's pending replies are rejected. Pausing a
-// paused conversation keeps the original pause. Returns the pause.
+// paused conversation keeps the original pause, unless the number's previous owner left it:
+// that pause is replaced. Returns the pause.
 // Roles: api, admin, developer, billing, user.
 // PUT /agent/pauses/{channel}/{endpointValue}/{contactIdentifier}
 func (s *AgentsService) PauseAgentConversation(ctx context.Context, params PauseAgentConversationParams, opts *RequestOptions) (*Response, error) {
@@ -732,6 +739,11 @@ type ResumeAgentConversationParams struct {
 	// ContactIdentifier is the contact's number: 10 to 15 digits, country code included,
 	// no "+".
 	ContactIdentifier string
+	// ExpectedSubgroupID is the subgroup you believe owns the pause; nil omits it. If the pause
+	// or the number belongs to another subgroup, the call returns 409 and changes nothing. An
+	// empty string is sent, and the API refuses it. nil resumes with no owner check, so do not
+	// pass the result of an owner lookup that came back empty as nil.
+	ExpectedSubgroupID *string
 }
 
 // ResumeAgentConversation resumes an agent on a paused conversation, so it answers the
@@ -743,6 +755,10 @@ func (s *AgentsService) ResumeAgentConversation(ctx context.Context, params Resu
 		return nil, err
 	}
 	path := fmt.Sprintf("/agent/pauses/%s/%s/%s", url.PathEscape(params.Channel), url.PathEscape(params.EndpointValue), url.PathEscape(params.ContactIdentifier))
+	if params.ExpectedSubgroupID != nil {
+		// buildQueryString drops an empty value, which would silently remove the check.
+		path += "?expectedSubgroupId=" + url.QueryEscape(*params.ExpectedSubgroupID)
+	}
 	return s.client.doJSON(ctx, "DELETE", path, nil, opts)
 }
 

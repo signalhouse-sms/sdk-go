@@ -1286,6 +1286,10 @@ USERS  (client.Users)
       *RequestOptions) (*Response, error)
     Update user information. For a customer API key, allowedIps / allowedCountries /
     allowedDestinationCountries replace its restrictions ([] removes one); needs an interactive admin/developer session.
+    Setting status to "inactive" on an API key revokes it permanently: no one can reactivate it.
+    A developer may only revoke a customer API key or change its restrictions, in the developer's
+    active group and from an interactive session (not a connector token). A developer cannot reactivate a key,
+    change any other field, or update a human user.
 
   DeleteUser(ctx, DeleteUserParams{ID},
       *RequestOptions) (*Response, error)

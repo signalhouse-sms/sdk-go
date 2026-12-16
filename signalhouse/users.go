@@ -119,7 +119,9 @@ type UpdateUserData struct {
 	State            string `json:"state,omitempty"`
 	Country          string `json:"country,omitempty"`
 	PostalCode       string `json:"postalCode,omitempty"`
-	Status           string `json:"status,omitempty"`
+	// Status is "active" or "inactive". Setting an API key to "inactive" revokes it permanently: a
+	// revoked key cannot be reactivated.
+	Status string `json:"status,omitempty"`
 	// AllowedIPs replaces a customer API key's allowed addresses/CIDR ranges. nil leaves them
 	// unchanged; a pointer to an empty slice (e.g. &[]string{}) removes the restriction. A pointer to
 	// a nil slice encodes as null and is rejected. Requires an interactive admin or developer session:
@@ -139,7 +141,9 @@ type UpdateUserParams struct {
 	Data UpdateUserData
 }
 
-// UpdateUser updates a user's information.
+// UpdateUser updates a user's information. A developer may only revoke a customer API key in the developer's active
+// group (Status "inactive") or change its restrictions, from an interactive session (not a connector token); a
+// developer cannot reactivate a key, change any other field, or update a human user.
 func (s *UsersService) UpdateUser(ctx context.Context, params UpdateUserParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{"id": params.ID}); err != nil {
 		return nil, err
