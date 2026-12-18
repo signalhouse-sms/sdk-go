@@ -354,8 +354,11 @@ BRANDS  (client.Brands)
 CAMPAIGNS  (client.Campaigns)
 --------------------------------------------------------------------------------
   GetCampaigns(ctx, GetCampaignsParams{ID, BrandID, SubgroupID, GroupID,
-      Page, Limit, Status, Search, IncludeTotal}, *RequestOptions) (*Response, error)
+      Page, Limit, Status, Search, IncludeTotal, SortBy, SortOrder},
+      *RequestOptions) (*Response, error)
     List campaigns with filters.
+    SortBy (with GroupID): campaignId, brandId, subgroupId, createdAt, status
+    or usecase. SortOrder: asc or desc (default).
     IncludeTotal (*bool): with GroupID, Page and Limit, true returns
     { data, total, page, limit, totalPages } instead of the array.
     Search ([]string): each value is sent as its own search key, and every
@@ -443,14 +446,20 @@ COMPLIANCE  (client.Compliance)
     the raw file, not JSON: Response.Data holds the bytes unchanged.
     Required: FileID. Roles: api, admin, developer, billing, user.
 
-  GetMeasures(ctx, GetMeasuresParams{GroupID, Scope, ID, Days, Children},
+  GetMeasures(ctx, GetMeasuresParams{GroupID, Scope, ID, Days, Children,
+      ChildrenSortBy, ChildrenSortOrder, IncludeCallingTables},
       *RequestOptions) (*Response, error)
     GET /compliance/measures. One entity's measures against Signal House's
     lines for today, 7, 30 or 90 days: messaging and voice counts and judged
     measures, the 7-day health, the standing (good, over, suspended or idle)
     and, for your group, openItems. Scope: group (default), subgroup, brand,
     campaign or number; ID is required unless Scope is group. Children adds a
-    breakdown by subgroup, brand, campaign or number.
+    breakdown by subgroup, brand, campaign or number. ChildrenSortBy sorts it by
+    name, standing, outbound, spamReportedNumbers, optOutRate,
+    carrierFilteringRate, flaggedRate or optOutSends; ChildrenSortOrder is asc or
+    desc (default). IncludeCallingTables (*bool) true adds calling: { numbers,
+    subgroups, truncated }, the numbers that placed calls, riskiest first, and the
+    same calls per subgroup.
     Roles: api, admin, developer, billing, user.
 
   GetMeasureSeries(ctx, GetMeasureSeriesParams{GroupID, Scope, ID, Days},
@@ -1103,8 +1112,14 @@ NUMBERS  (client.Numbers)
 --------------------------------------------------------------------------------
   GetPhoneNumbers(ctx, GetPhoneNumbersParams{PhoneNumber, CampaignID,
       RegistrationID, BrandID, SubgroupID, GroupID, Page, Limit,
-      CurrentTollFreeCarrier, Released, Search, IncludeTotal}, *RequestOptions) (*Response, error)
+      CurrentTollFreeCarrier, Released, Search, IncludeTotal, Status, SortBy,
+      SortOrder}, *RequestOptions) (*Response, error)
     List your phone numbers with filters.
+    Status (with GroupID): PENDING, IN_PROGRESS, READY, DEACTIVATED,
+    PENDING_RELEASE or RELEASED. RELEASED needs Released true, and Released true
+    takes no other status.
+    SortBy (with GroupID): phoneNumber, createdAt, status or campaignId.
+    SortOrder: asc or desc (default).
     IncludeTotal (*bool): with GroupID, Page and Limit, true returns
     { data, total, page, limit, totalPages } instead of the array.
     RegistrationID: filter to numbers provisioned under this registration.
@@ -1211,9 +1226,13 @@ SHORTLINKS  (client.Shortlinks)
 
 SUBGROUPS  (client.Subgroups)
 --------------------------------------------------------------------------------
-  GetSubgroups(ctx, GetSubgroupsParams{ID, GroupID, Page, Limit, Search},
-      *RequestOptions) (*Response, error)
+  GetSubgroups(ctx, GetSubgroupsParams{ID, GroupID, Page, Limit, Search,
+      SortBy, SortOrder, IncludeTotal}, *RequestOptions) (*Response, error)
     List subgroups with filters.
+    SortBy (with GroupID): subgroupId, subgroupName, createdAt or status.
+    SortOrder: asc or desc (default).
+    IncludeTotal (*bool): with GroupID, Page and Limit, true returns
+    { data, total, page, limit, totalPages } instead of the array.
     Search ([]string): each value is sent as its own search key, and every
     value must match. A value is free text or "field:term", where field is
     subgroupId, subgroupName or subgroupCompanyName. Each term is 3 to 100

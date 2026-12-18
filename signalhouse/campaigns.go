@@ -41,6 +41,11 @@ type GetCampaignsParams struct {
 	// IncludeTotal, when true with GroupID, Page and Limit, returns { data, total, page, limit, totalPages } instead of
 	// the array.
 	IncludeTotal *bool
+	// SortBy, with GroupID or on a staff read of every campaign, is createdAt, campaignId, brandId, groupId, subgroupId,
+	// usecase or status. Empty keeps a group's list in campaignId order.
+	SortBy string
+	// SortOrder is the direction of SortBy: asc, or desc (the API default).
+	SortOrder string
 }
 
 // GetCampaigns returns a list of campaigns with optional filters.
@@ -79,6 +84,8 @@ func (s *CampaignsService) GetCampaigns(ctx context.Context, params GetCampaigns
 		"status":           params.Status,
 		"registrationType": params.RegistrationType,
 		"includeTotal":     boolQueryValue(params.IncludeTotal),
+		"sortBy":           params.SortBy,
+		"sortOrder":        params.SortOrder,
 	}, map[string][]string{"search": params.Search})
 	return s.client.doJSON(ctx, "GET", "/campaign"+qs, nil, opts)
 }

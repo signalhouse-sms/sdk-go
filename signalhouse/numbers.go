@@ -46,6 +46,13 @@ type GetPhoneNumbersParams struct {
 	// IncludeTotal, when true with GroupID, Page and Limit, returns { data, total, page, limit, totalPages } instead of
 	// the array.
 	IncludeTotal *bool
+	// Status, with GroupID, keeps only numbers in this status: PENDING, IN_PROGRESS, READY, DEACTIVATED,
+	// PENDING_RELEASE or RELEASED. RELEASED needs Released true, and Released true takes no other status.
+	Status string
+	// SortBy, with GroupID, is phoneNumber, createdAt, status or campaignId. Empty keeps phoneNumber order.
+	SortBy string
+	// SortOrder is the direction of SortBy: asc, or desc (the API default).
+	SortOrder string
 }
 
 // GetPhoneNumbers returns a list of phone numbers with optional filters.
@@ -79,6 +86,9 @@ func (s *NumbersService) GetPhoneNumbers(ctx context.Context, params GetPhoneNum
 		"currentTollFreeCarrier": boolQueryValue(params.CurrentTollFreeCarrier),
 		"released":               boolQueryValue(params.Released),
 		"includeTotal":           boolQueryValue(params.IncludeTotal),
+		"status":                 params.Status,
+		"sortBy":                 params.SortBy,
+		"sortOrder":              params.SortOrder,
 	}, map[string][]string{"search": params.Search})
 	return s.client.doJSON(ctx, "GET", "/number"+qs, nil, opts)
 }

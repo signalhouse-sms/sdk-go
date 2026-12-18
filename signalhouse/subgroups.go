@@ -23,15 +23,25 @@ type GetSubgroupsParams struct {
 	// subgroupId, subgroupName or subgroupCompanyName. Each term is 3 to 100 characters; at most 5 values. Each value
 	// is sent as its own search key.
 	Search []string
+	// SortBy, with GroupID, is subgroupId, subgroupName, createdAt or status. Empty keeps subgroupId order.
+	SortBy string
+	// SortOrder is the direction of SortBy: asc, or desc (the API default).
+	SortOrder string
+	// IncludeTotal, when true with GroupID, Page and Limit, returns { data, total, page, limit, totalPages } instead of
+	// the array.
+	IncludeTotal *bool
 }
 
 // GetSubgroups returns a list of subgroups with optional filters.
 func (s *SubgroupsService) GetSubgroups(ctx context.Context, params GetSubgroupsParams, opts *RequestOptions) (*Response, error) {
 	qs := buildQueryStringRepeated(map[string]string{
-		"id":      params.ID,
-		"groupId": params.GroupID,
-		"page":    params.Page,
-		"limit":   params.Limit,
+		"id":           params.ID,
+		"groupId":      params.GroupID,
+		"page":         params.Page,
+		"limit":        params.Limit,
+		"sortBy":       params.SortBy,
+		"sortOrder":    params.SortOrder,
+		"includeTotal": boolQueryValue(params.IncludeTotal),
 	}, map[string][]string{"search": params.Search})
 	return s.client.doJSON(ctx, "GET", "/subgroup"+qs, nil, opts)
 }

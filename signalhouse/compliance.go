@@ -181,6 +181,14 @@ type GetMeasuresParams struct {
 	Days string
 	// Children also breaks the entity down by subgroup, brand, campaign or number.
 	Children string
+	// ChildrenSortBy, with Children, is name, standing, outbound, spamReportedNumbers, optOutRate, carrierFilteringRate,
+	// flaggedRate or optOutSends.
+	ChildrenSortBy string
+	// ChildrenSortOrder is the direction of ChildrenSortBy: asc, or desc (the API default).
+	ChildrenSortOrder string
+	// IncludeCallingTables, when true, also returns calling: the numbers that placed calls, riskiest first, and the same
+	// calls per subgroup.
+	IncludeCallingTables *bool
 }
 
 // GetMeasures returns one entity's compliance measures for a range: counts, the period before, each measure
@@ -189,11 +197,14 @@ type GetMeasuresParams struct {
 // Roles: api, admin, developer, billing, user.
 func (s *ComplianceService) GetMeasures(ctx context.Context, params GetMeasuresParams, opts *RequestOptions) (*Response, error) {
 	qs := buildQueryString(map[string]string{
-		"groupId":  params.GroupID,
-		"scope":    params.Scope,
-		"id":       params.ID,
-		"days":     params.Days,
-		"children": params.Children,
+		"groupId":              params.GroupID,
+		"scope":                params.Scope,
+		"id":                   params.ID,
+		"days":                 params.Days,
+		"children":             params.Children,
+		"childrenSortBy":       params.ChildrenSortBy,
+		"childrenSortOrder":    params.ChildrenSortOrder,
+		"includeCallingTables": boolQueryValue(params.IncludeCallingTables),
 	})
 	return s.client.doJSON(ctx, "GET", "/compliance/measures"+qs, nil, opts)
 }

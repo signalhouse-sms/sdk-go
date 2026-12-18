@@ -106,3 +106,38 @@ func TestListIncludeTotalQueries(t *testing.T) {
 		t.Fatalf("GetPhoneNumbers includeTotal: %s", last.uri)
 	}
 }
+
+func TestListSortAndFilterQueries(t *testing.T) {
+	server, last := newCaptureServer(t)
+	client, err := NewClient(Config{APIKey: "test", BaseURL: server.URL, EnableAdmin: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	on := true
+	for _, tc := range []struct {
+		name string
+		call func() (*Response, error)
+		uri  string
+	}{
+		{"GetSubgroups", func() (*Response, error) {
+			return client.Subgroups.GetSubgroups(ctx, GetSubgroupsParams{GroupID: "G1", Page: "1", Limit: "25", SortBy: "createdAt", SortOrder: "desc", IncludeTotal: &on}, nil)
+		}, "/subgroup?groupId=G1&includeTotal=true&limit=25&page=1&sortBy=createdAt&sortOrder=desc"},
+		{"GetCampaigns", func() (*Response, error) {
+			return client.Campaigns.GetCampaigns(ctx, GetCampaignsParams{GroupID: "G1", SortBy: "status", SortOrder: "asc"}, nil)
+		}, "/campaign?groupId=G1&sortBy=status&sortOrder=asc"},
+		{"GetPhoneNumbers", func() (*Response, error) {
+			return client.Numbers.GetPhoneNumbers(ctx, GetPhoneNumbersParams{GroupID: "G1", Status: "READY", SortBy: "createdAt", SortOrder: "desc"}, nil)
+		}, "/number?groupId=G1&sortBy=createdAt&sortOrder=desc&status=READY"},
+		{"GetMeasures", func() (*Response, error) {
+			return client.Compliance.GetMeasures(ctx, GetMeasuresParams{Children: "number", ChildrenSortBy: "optOutRate", ChildrenSortOrder: "asc", IncludeCallingTables: &on}, nil)
+		}, "/compliance/measures?children=number&childrenSortBy=optOutRate&childrenSortOrder=asc&includeCallingTables=true"},
+	} {
+		if _, err := tc.call(); err != nil {
+			t.Fatalf("%s: %v", tc.name, err)
+		}
+		if last.uri != tc.uri {
+			t.Fatalf("%s: got %s, want %s", tc.name, last.uri, tc.uri)
+		}
+	}
+}

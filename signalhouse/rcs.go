@@ -66,8 +66,8 @@ type RcsAgentProfile struct {
 	TermsURL string `json:"termsUrl,omitempty"`
 }
 
-// RcsAgentConsent is the agent's launch text. Every field is required before submit, the opt-in URL and the launch
-// video included. Blank fields fill from the linked campaign where noted. Empty fields are omitted. To clear a field
+// RcsAgentConsent is the agent's launch text. Every field but LaunchUseCases is required before the launch request, the
+// opt-in URL and the launch video included. Blank fields fill from the linked campaign where noted. Empty fields are omitted. To clear a field
 // on Update, pass a map[string]any with that key set to nil instead.
 type RcsAgentConsent struct {
 	// OptInDetails says how recipients opt in (filled from the campaign's messageFlow when blank).
@@ -88,6 +88,10 @@ type RcsAgentConsent struct {
 	MessageExamples []string `json:"messageExamples,omitempty"`
 	// EstimatedMonthlyVolume is UP_TO_10K, 10K_100K, 100K_500K, 500K_1M or 1M_PLUS.
 	EstimatedMonthlyVolume string `json:"estimatedMonthlyVolume,omitempty"`
+	// LaunchUseCases is what the launch request says the agent sends: 1-5 of ALERTS, CHAT, DONATION, EDUCATION,
+	// FRAUD_ALERTS, PROMOTIONAL_MARKETING, PUBLIC_SERVICE_ANNOUNCEMENT, TWO_FACTOR_AUTHENTICATION, VOTING_POLLING,
+	// POLITICAL, M2M and SWEEPSTAKES_CONTEST. Left out, it defaults from UseCase.
+	LaunchUseCases []string `json:"launchUseCases,omitempty"`
 	// LaunchVideoURL is an HTTPS video of the opt-in flow.
 	LaunchVideoURL string `json:"launchVideoUrl,omitempty"`
 }

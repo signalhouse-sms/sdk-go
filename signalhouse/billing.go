@@ -30,6 +30,8 @@ type GetTransactionHistoryParams struct {
 	Category string
 	Page     string
 	Limit    string
+	// Before is an ISO-8601 timestamp, exclusive, only rows created before it. Pass the last row's createdAt for the next page; page is ignored, and a page can exceed limit when rows tie on its last timestamp. Start with a far-future value such as 9999-12-31T23:59:59.999Z.
+	Before string
 }
 
 // GetTransactionHistory returns transaction history with optional filters.
@@ -44,6 +46,7 @@ func (s *BillingService) GetTransactionHistory(ctx context.Context, params GetTr
 		"startDate":       params.StartDate,
 		"endDate":         params.EndDate,
 		"category":        params.Category,
+		"before":          params.Before,
 		"page":            params.Page,
 		"limit":           params.Limit,
 	})
