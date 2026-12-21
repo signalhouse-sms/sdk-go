@@ -73,6 +73,10 @@ type GetCampaignsParams struct {
 // `source` is CARRIER, UPSTREAM or BRAND (the carrier suspended the whole brand). A suspension applies to one
 // carrier, so `status` stays ACTIVE. Subscribe to the CAMPAIGN_SUSPENDED / CAMPAIGN_UNSUSPENDED webhook events
 // to be told when an entry opens or is lifted.
+//
+// On a CNP campaign (its `cnp` field is set), `brandId` is the TCR brand ID and there is no Signal House
+// brand record for it, so the brand's details are in `cnp.brand`: `{ brandId, displayName, companyName,
+// entityType, website, email, phone }`.
 func (s *CampaignsService) GetCampaigns(ctx context.Context, params GetCampaignsParams, opts *RequestOptions) (*Response, error) {
 	qs := buildQueryStringRepeated(map[string]string{
 		"id":               params.ID,
@@ -163,6 +167,30 @@ func (s *CampaignsService) GetGroupThroughputUsage(ctx context.Context, params G
 
 	qs := buildQueryString(map[string]string{"groupId": params.GroupID})
 	return s.client.doJSON(ctx, "GET", "/campaign/throughput-usage"+qs, nil, opts)
+}
+
+// GetGroupCnpCampaignsParams holds the parameters for GetGroupCnpCampaigns.
+type GetGroupCnpCampaignsParams struct {
+	GroupID string
+	Page    string
+	Limit   string
+}
+
+// GetGroupCnpCampaigns lists an account's CNP campaigns, newest share first. A CNP campaign is one a CSP registered in
+// its own TCR account and shared with Signal House; it shows up here only after Signal House staff approve or decline
+// it for this account. Limit defaults to 25, at most 100. Roles: api, admin, developer, billing, user.
+//
+// Response: { data, total, page, limit, totalPages }. Each row is { campaignId, cspId, cspName, sharedAt, tcrStatus,
+// sharingStatus, reviewStatus, reviewedAt, decline, withdrawnAt, withdrawnReason, brand, usecase, description,
+// campaign }; decline is { explanation, rejectionCategories, declinedAt } or null, and campaign is { status,
+// electedAt, submissionQueuedAt, lastError, recheckRequestedAt } or null when this account has no campaign for it.
+func (s *CampaignsService) GetGroupCnpCampaigns(ctx context.Context, params GetGroupCnpCampaignsParams, opts *RequestOptions) (*Response, error) {
+	if err := require(map[string]string{"groupId": params.GroupID}); err != nil {
+		return nil, err
+	}
+	qs := buildQueryString(map[string]string{"page": params.Page, "limit": params.Limit})
+	path := fmt.Sprintf("/campaign/cnp/group/%s", url.PathEscape(params.GroupID))
+	return s.client.doJSON(ctx, "GET", path+qs, nil, opts)
 }
 
 // CreateCampaignData represents the data for creating a campaign.
@@ -572,6 +600,10 @@ type UpdateCampaignParams struct {
 }
 
 // UpdateCampaign updates an existing campaign.
+//
+// For a CNP campaign (its cnp field is set), only tag can change; any other field returns 400 "This is a CNP campaign
+// registered in your own TCR account. Change it in TCR and we'll pick up the changes automatically. Only the tag can
+// be changed here."
 func (s *CampaignsService) UpdateCampaign(ctx context.Context, params UpdateCampaignParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{"campaignId": params.CampaignID}); err != nil {
 		return nil, err
@@ -586,6 +618,9 @@ type DeleteCampaignParams struct {
 }
 
 // DeleteCampaign deletes (marks as EXPIRED) a campaign.
+//
+// For a CNP campaign, customers get 400 "This is a CNP campaign registered in your own TCR account. To stop it,
+// deactivate it in TCR and we'll expire it here automatically." Signal House staff can delete it.
 func (s *CampaignsService) DeleteCampaign(ctx context.Context, params DeleteCampaignParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{"campaignId": params.CampaignID}); err != nil {
 		return nil, err
@@ -600,6 +635,10 @@ type AppealDcaRejectionParams struct {
 }
 
 // AppealDcaRejection appeals a DCA-rejected campaign.
+//
+// For a CNP campaign, only Signal House staff can appeal; customers get 400 "This is a CNP campaign. Update it in
+// your TCR account and our team will resubmit it for you." Staff can also resubmit a CNP campaign in
+// TCR_UPSTREAM_FAILED, DCA_DRAFT, DCA_DRAFT_FAILED or DCA_REGISTER_FAILED.
 func (s *CampaignsService) AppealDcaRejection(ctx context.Context, params AppealDcaRejectionParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{"campaignId": params.CampaignID}); err != nil {
 		return nil, err
@@ -614,6 +653,9 @@ type NudgeDcaForCampaignParams struct {
 }
 
 // NudgeDcaForCampaign nudges a connectivity partner to prioritize review of a campaign in PENDING_DCA_APPROVAL status.
+//
+// A CNP campaign can't be nudged: every role gets 400 "This is a CNP campaign registered in your own TCR account, so
+// it can't be nudged from here."
 func (s *CampaignsService) NudgeDcaForCampaign(ctx context.Context, params NudgeDcaForCampaignParams, opts *RequestOptions) (*Response, error) {
 	if err := require(map[string]string{"campaignId": params.CampaignID}); err != nil {
 		return nil, err

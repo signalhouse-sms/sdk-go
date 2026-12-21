@@ -385,6 +385,10 @@ type UpsertAgentChannelSettingData struct {
 	// may send on autopilot; any other promise is held for review. A non-empty list on webchat or
 	// voice is rejected. A pointer, like Keyterms and for the same reason: so [] can clear the list.
 	AllowedCommitments *[]AgentCommitment `json:"allowedCommitments,omitempty"`
+	// ReplyHours, on the sms channel only, is when the agent may send by itself on autopilot, in the
+	// contact's time zone; outside it a reply is held for a person (reason "reply_hours"). Quiet hours
+	// still apply. nil leaves the stored value unchanged; &AgentReplyHours{} sends null to remove the limit.
+	ReplyHours *AgentReplyHours `json:"replyHours,omitempty"`
 	// BackgroundSound is the ambient audio bed; nil = silence.
 	BackgroundSound *AgentBackgroundSound `json:"backgroundSound,omitempty"`
 	// Workflow is the conversation workflow graph, in the voice runtime's own shape: "nodes"
@@ -405,6 +409,26 @@ type AgentCommitment struct {
 	Kind string `json:"kind"`
 	// Detail is an optional note shown to staff (up to 200 characters).
 	Detail *string `json:"detail,omitempty"`
+}
+
+// AgentReplyHours is when an SMS agent may send by itself on autopilot, in the contact's time zone.
+// The zero value is sent as null, which removes the limit.
+type AgentReplyHours struct {
+	// Start is the 24h "HH:MM" time replies may start, no earlier than "09:00".
+	Start string `json:"start"`
+	// End is the 24h "HH:MM" time replies stop, after Start and no later than "21:00".
+	End string `json:"end"`
+	// Days are the weekdays, "monday" to "sunday", each listed at most once.
+	Days []string `json:"days"`
+}
+
+// MarshalJSON writes null for the zero value, so a caller can clear the stored hours.
+func (h AgentReplyHours) MarshalJSON() ([]byte, error) {
+	if h.Start == "" && h.End == "" && len(h.Days) == 0 {
+		return []byte("null"), nil
+	}
+	type plain AgentReplyHours
+	return json.Marshal(plain(h))
 }
 
 // AgentBackgroundSound is an ambient audio bed played under a call. Preset names come from a
@@ -781,7 +805,8 @@ type GetAgentReplyDraftsParams struct {
 // GetAgentReplyDrafts lists held agent replies (the Pending Replies queue) in a group,
 // newest first. Each draft carries agentReplyDraftId, groupId, subgroupId, agentProfileId,
 // conversationId, channel, endpointValue, contactPhoneNumber, inboundText, draftText,
-// sentText, reason, status, decidedBy, decidedAt, sentMessageId, deliveredBy ("signalhouse" or
+// sentText, reason ("review_mode", "escalation", "fallback", "guardrail", "quiet_hours",
+// "reply_hours" or "autopilot"), status, decidedBy, decidedAt, sentMessageId, deliveredBy ("signalhouse" or
 // "external"; null until decided), failureReason ("delivery_unconfirmed" or null), claimId (the
 // current claim's id; null until claimed), createdAt, and updatedAt.
 // Roles: api, admin, developer, billing, user.

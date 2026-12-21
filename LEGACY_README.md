@@ -75,7 +75,7 @@ resp, err := client.Numbers.GetPhoneNumbers(ctx, signalhouse.GetPhoneNumbersPara
 }, opts)
 ```
 
-Set `RequestOptions.IdempotencyKey` to make a create, update or delete safe to retry: the SDK sends it as the `Idempotency-Key` header, and a retry with the same key and request replays the first response instead of running it again. Keys are scoped to the authenticated user and kept for 24 hours.
+Set `RequestOptions.IdempotencyKey` to make a create, update or delete safe to retry: the SDK sends it as the `Idempotency-Key` header, and a retry with the same key and request replays the stored result instead of running it again. Keys are scoped to the authenticated user and kept for 24 hours.
 
 ## API Domains
 
