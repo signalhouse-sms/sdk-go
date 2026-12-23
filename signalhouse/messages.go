@@ -7,6 +7,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/url"
+	"strconv"
 )
 
 // MessagesService handles message-related API calls.
@@ -726,6 +727,9 @@ type SendSMSParams struct {
 	StatusCallbackURL                 string   `json:"statusCallbackUrl,omitempty"`
 	EnableShortlink                   bool     `json:"enableShortlink"`
 	FilterLandlinesAndInactiveNumbers bool     `json:"filterLandlinesAndInactiveNumbers,omitempty"`
+	// MaxQueueSeconds: longest time in seconds (60 to 86400) the message may wait in the queue; if still
+	// queued after that it is marked FAILED instead of sent. Default (0): no limit.
+	MaxQueueSeconds int `json:"maxQueueSeconds,omitempty"`
 }
 
 // SendSMS sends an SMS message to one or more recipients. SenderPhoneNumber accepts a digits-only
@@ -840,6 +844,9 @@ type SendMMSParams struct {
 	EnableCompression                 bool          `json:"-"`
 	FilterLandlinesAndInactiveNumbers bool          `json:"-"`
 	Images                            []*FileUpload `json:"-"`
+	// MaxQueueSeconds: longest time in seconds (60 to 86400) the message may wait in the queue; if still
+	// queued after that it is marked FAILED instead of sent. Default (0): no limit.
+	MaxQueueSeconds int `json:"-"`
 }
 
 // SendMMS sends an MMS message with optional media attachments. SenderPhoneNumber accepts a
@@ -874,7 +881,7 @@ func (s *MessagesService) SendMMS(ctx context.Context, params SendMMSParams, opt
 	writeForm := func(w *multipart.Writer) error {
 		return writeMMSForm(w, params.SenderPhoneNumber, params.RecipientPhoneNumbers,
 			params.MessageBody, params.MediaURLs, params.StatusCallbackURL,
-			params.EnableShortlink, params.EnableCompression, params.FilterLandlinesAndInactiveNumbers, params.Images)
+			params.EnableShortlink, params.EnableCompression, params.FilterLandlinesAndInactiveNumbers, params.Images, params.MaxQueueSeconds)
 	}
 
 	return s.client.doMultipart(ctx, "POST", "/message/mms", writeForm, opts)
@@ -891,6 +898,9 @@ type SendGroupMessageParams struct {
 	EnableCompression                 bool          `json:"-"`
 	FilterLandlinesAndInactiveNumbers bool          `json:"-"`
 	Images                            []*FileUpload `json:"-"`
+	// MaxQueueSeconds: longest time in seconds (60 to 86400) the message may wait in the queue; if still
+	// queued after that it is marked FAILED instead of sent. Default (0): no limit.
+	MaxQueueSeconds int `json:"-"`
 }
 
 // SendGroupMessage sends a group MMS message with optional media attachments. Short Codes do not
@@ -923,7 +933,7 @@ func (s *MessagesService) SendGroupMessage(ctx context.Context, params SendGroup
 	writeForm := func(w *multipart.Writer) error {
 		return writeMMSForm(w, params.SenderPhoneNumber, params.RecipientPhoneNumbers,
 			params.MessageBody, params.MediaURLs, params.StatusCallbackURL,
-			params.EnableShortlink, params.EnableCompression, params.FilterLandlinesAndInactiveNumbers, params.Images)
+			params.EnableShortlink, params.EnableCompression, params.FilterLandlinesAndInactiveNumbers, params.Images, params.MaxQueueSeconds)
 	}
 
 	return s.client.doMultipart(ctx, "POST", "/message/groupMessage", writeForm, opts)
@@ -948,7 +958,7 @@ func (s *MessagesService) CarrierIdLookup(ctx context.Context, params CarrierIdL
 // writeMMSForm writes MMS/GroupMessage form fields to a multipart writer.
 func writeMMSForm(w *multipart.Writer, senderPhone string, recipientPhones []string,
 	messageBody string, mediaURLs []string, statusCallbackURL string,
-	enableShortlink, enableCompression, filterLandlinesAndInactiveNumbers bool, images []*FileUpload) error {
+	enableShortlink, enableCompression, filterLandlinesAndInactiveNumbers bool, images []*FileUpload, maxQueueSeconds int) error {
 
 	// Add images
 	for _, img := range images {
@@ -1006,6 +1016,12 @@ func writeMMSForm(w *multipart.Writer, senderPhone string, recipientPhones []str
 
 	if filterLandlinesAndInactiveNumbers {
 		if err := w.WriteField("filterLandlinesAndInactiveNumbers", "true"); err != nil {
+			return err
+		}
+	}
+
+	if maxQueueSeconds != 0 {
+		if err := w.WriteField("maxQueueSeconds", strconv.Itoa(maxQueueSeconds)); err != nil {
 			return err
 		}
 	}
