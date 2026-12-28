@@ -53,6 +53,7 @@ func (s *GroupsService) GetGroup(ctx context.Context, params GetGroupParams, opt
 
 // UpdateGroupParams are the parameters for the UpdateGroup method.
 // GroupData may include optional CNP fields: cspId (string|nil), defaultCnpSubgroupId (string|nil).
+// Staff only: enableAutoStartStopHelpResponse (bool); false stops the group's automatic STOP, START and HELP replies, and is refused unless the group has a signed Opt-Out Handling Attestation.
 type UpdateGroupParams struct {
 	ID        string
 	GroupData map[string]interface{}

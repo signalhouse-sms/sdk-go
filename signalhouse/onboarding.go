@@ -89,3 +89,39 @@ func (s *OnboardingAdminService) SetTollFreeProvider(ctx context.Context, params
 	path := fmt.Sprintf("/group/onboarding/%s/toll-free-provider", url.PathEscape(params.GroupID))
 	return s.client.doJSON(ctx, "PUT", path, params, opts)
 }
+
+// SetDefaultDcaParams are the parameters for the admin SetDefaultDca method.
+type SetDefaultDcaParams struct {
+	GroupID    string `json:"-"`
+	DefaultDca string `json:"defaultDca"`
+}
+
+// SetDefaultDca sets the carrier connection ("infobip" or "sinch") for a group's new numbers and campaigns. Admin only.
+// Existing numbers and campaigns stay where they are.
+func (s *OnboardingAdminService) SetDefaultDca(ctx context.Context, params SetDefaultDcaParams, opts *RequestOptions) (*Response, error) {
+	if err := require(map[string]string{"groupId": params.GroupID, "defaultDca": params.DefaultDca}); err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/group/onboarding/%s/default-dca", url.PathEscape(params.GroupID))
+	return s.client.doJSON(ctx, "PUT", path, params, opts)
+}
+
+// SetAccountTeamParams are the parameters for the admin SetAccountTeam method.
+// AccountTeam holds accountOwnerUserId, crmUserId or both: the ID of an active staff user, or nil to clear it. A key
+// left out keeps its value.
+type SetAccountTeamParams struct {
+	GroupID     string
+	AccountTeam map[string]interface{}
+}
+
+// SetAccountTeam sets or clears a group's account owner and customer success manager. Admin only.
+func (s *OnboardingAdminService) SetAccountTeam(ctx context.Context, params SetAccountTeamParams, opts *RequestOptions) (*Response, error) {
+	if err := require(map[string]string{"groupId": params.GroupID}); err != nil {
+		return nil, err
+	}
+	if err := requireNonNil(map[string]interface{}{"accountTeam": params.AccountTeam}); err != nil {
+		return nil, err
+	}
+	path := fmt.Sprintf("/group/onboarding/%s/account-team", url.PathEscape(params.GroupID))
+	return s.client.doJSON(ctx, "PUT", path, params.AccountTeam, opts)
+}
