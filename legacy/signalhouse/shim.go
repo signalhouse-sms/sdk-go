@@ -235,6 +235,7 @@ type GetTollFreeRequirementsParams = sdk.GetTollFreeRequirementsParams
 type GetTransactionHistoryParams = sdk.GetTransactionHistoryParams
 type GetUsersParams = sdk.GetUsersParams
 type GetVersionsParams = sdk.GetVersionsParams
+type GetVoiceInsightsParams = sdk.GetVoiceInsightsParams
 type GetWalletParams = sdk.GetWalletParams
 type GetWebhooksParams = sdk.GetWebhooksParams
 type GroupsAdminService = sdk.GroupsAdminService

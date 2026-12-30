@@ -328,6 +328,7 @@ type PortInPhoneNumberParams struct {
 }
 
 // PortInPhoneNumber submits a port-in request for one or more phone numbers from another provider.
+// Answers 400 if subGroupId is sent and is not a subgroup of the request's groupId.
 func (s *NumbersService) PortInPhoneNumber(ctx context.Context, params PortInPhoneNumberParams, opts *RequestOptions) (*Response, error) {
 	if err := requireNonNil(map[string]interface{}{"numberData": params.NumberData}); err != nil {
 		return nil, err

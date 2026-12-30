@@ -92,10 +92,12 @@ func (s *BillingService) GetWallet(ctx context.Context, params GetWalletParams, 
 
 // UpdateWalletParams are the parameters for the UpdateWallet method.
 type UpdateWalletParams struct {
-	GroupID                  string `json:"-"`
-	AutoRechargeEnabled      *bool  `json:"autoRechargeEnabled,omitempty"`
-	AutoRechargeThreshold    *int   `json:"autoRechargeThreshold,omitempty"`
-	AutoRechargeToAmount     *int   `json:"autoRechargeToAmount,omitempty"`
+	GroupID               string `json:"-"`
+	AutoRechargeEnabled   *bool  `json:"autoRechargeEnabled,omitempty"`
+	AutoRechargeThreshold *int   `json:"autoRechargeThreshold,omitempty"`
+	AutoRechargeToAmount  *int   `json:"autoRechargeToAmount,omitempty"`
+	// PrimaryPaymentMethodID and SecondaryPaymentMethodID must already be attached to the group's
+	// billing customer (see AddPaymentMethod), otherwise 400.
 	PrimaryPaymentMethodID   string `json:"primaryPaymentMethodId,omitempty"`
 	SecondaryPaymentMethodID string `json:"secondaryPaymentMethodId,omitempty"`
 }
@@ -125,8 +127,10 @@ func (s *BillingService) GetPaymentMethods(ctx context.Context, params GetPaymen
 
 // AddFundsParams are the parameters for the AddFunds method.
 type AddFundsParams struct {
-	GroupID         string `json:"-"`
-	Amount          int    `json:"amount"`
+	GroupID string `json:"-"`
+	Amount  int    `json:"amount"`
+	// PaymentMethodID must already be attached to the group's billing customer (see
+	// AddPaymentMethod), otherwise 400. Empty charges the cards saved on the wallet.
 	PaymentMethodID string `json:"paymentMethodId,omitempty"`
 }
 

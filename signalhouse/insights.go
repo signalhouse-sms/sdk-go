@@ -142,3 +142,51 @@ func (s *InsightsService) GetMessageInsight(ctx context.Context, params GetMessa
 	})
 	return s.client.doJSON(ctx, "GET", "/insights/message"+qs, nil, opts)
 }
+
+// GetVoiceInsightsParams are the parameters for the GetVoiceInsights method.
+type GetVoiceInsightsParams struct {
+	// GroupID is the Group ID.
+	GroupID string
+	// StartDate is the start of the period (ISO-8601 date or timestamp). Required by the API. A timestamp is used
+	// as sent; a date names its whole UTC day.
+	StartDate string
+	// EndDate is the end of the period, inclusive (ISO-8601 date or timestamp). Required by the API.
+	EndDate string
+	// PreviousStartDate is the start of the period to compare with. Send it with PreviousEndDate, or neither.
+	// Empty: the same length of time just before StartDate.
+	PreviousStartDate string
+	// PreviousEndDate is the end of the period to compare with, inclusive; before StartDate.
+	PreviousEndDate string
+	// Direction keeps only "INBOUND" or "OUTBOUND" calls. Empty: both.
+	Direction string
+	// CallSource filters by call source. Comma-separated list, like "AI_VOICE,WEBRTC".
+	CallSource string
+	// SubgroupID filters by subgroup.
+	SubgroupID string
+	// Number filters by phone number: it matches part of either side of the call.
+	Number string
+	// Carrier filters by carrier.
+	Carrier string
+}
+
+// GetVoiceInsights gets what needs attention on a group's calls in a period,
+// against the period before it: alerts, worst first, and a short AI summary of
+// them. status is ready, collecting while the period has fewer than minCalls
+// calls, and disabled when voice insights are off for the group.
+// Roles: api, admin, developer, billing, user.
+// GET /insights/voice
+func (s *InsightsService) GetVoiceInsights(ctx context.Context, params GetVoiceInsightsParams, opts *RequestOptions) (*Response, error) {
+	qs := buildQueryString(map[string]string{
+		"groupId":           params.GroupID,
+		"startDate":         params.StartDate,
+		"endDate":           params.EndDate,
+		"previousStartDate": params.PreviousStartDate,
+		"previousEndDate":   params.PreviousEndDate,
+		"direction":         params.Direction,
+		"callSource":        params.CallSource,
+		"subgroupId":        params.SubgroupID,
+		"number":            params.Number,
+		"carrier":           params.Carrier,
+	})
+	return s.client.doJSON(ctx, "GET", "/insights/voice"+qs, nil, opts)
+}

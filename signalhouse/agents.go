@@ -1259,13 +1259,33 @@ type UpdateAgentToolData struct {
 	BuiltinKey       *string                `json:"builtinKey,omitempty"`
 	ParametersSchema map[string]interface{} `json:"parametersSchema,omitempty"`
 	Config           map[string]interface{} `json:"config,omitempty"`
-	WebhookURL       *string                `json:"webhookUrl,omitempty"`
+	// WebhookURL is the customer endpoint. Moving it to a different origin (scheme, host or port)
+	// while the tool has stored credentials also requires WebhookAuth or ClearWebhookAuth in the
+	// same request, otherwise 400.
+	WebhookURL *string `json:"webhookUrl,omitempty"`
 	// WebhookAuth MUST be {"headers"?: {name: value}, "signingSecret"?: string}; other shapes 400.
+	// Nil leaves the stored credentials unchanged; use ClearWebhookAuth to remove them.
 	// See CreateAgentToolData.WebhookAuth for the header constraints and signing scheme.
-	WebhookAuth  map[string]interface{} `json:"webhookAuth,omitempty"`
-	MCPServerURL *string                `json:"mcpServerUrl,omitempty"`
-	Channels     []string               `json:"channels,omitempty"`
-	Enabled      *bool                  `json:"enabled,omitempty"`
+	WebhookAuth map[string]interface{} `json:"webhookAuth,omitempty"`
+	// ClearWebhookAuth sends webhookAuth as null, removing the stored credentials. It takes
+	// precedence over WebhookAuth.
+	ClearWebhookAuth bool     `json:"-"`
+	MCPServerURL     *string  `json:"mcpServerUrl,omitempty"`
+	Channels         []string `json:"channels,omitempty"`
+	Enabled          *bool    `json:"enabled,omitempty"`
+}
+
+// MarshalJSON encodes the update body, writing an explicit null for webhookAuth when
+// ClearWebhookAuth is set.
+func (d UpdateAgentToolData) MarshalJSON() ([]byte, error) {
+	type fields UpdateAgentToolData
+	if !d.ClearWebhookAuth {
+		return json.Marshal(fields(d))
+	}
+	return json.Marshal(struct {
+		fields
+		WebhookAuth map[string]interface{} `json:"webhookAuth"`
+	}{fields: fields(d)})
 }
 
 // GetAgentToolsParams are the parameters for GetAgentTools.
@@ -1337,7 +1357,10 @@ type UpdateAgentToolParams struct {
 	UpdateData UpdateAgentToolData
 }
 
-// UpdateAgentTool updates an agent tool. The tool's scope is immutable.
+// UpdateAgentTool updates an agent tool. The tool's scope is immutable. Moving webhookUrl to a
+// different origin while the tool has stored credentials requires WebhookAuth (the credentials for
+// the new endpoint) or ClearWebhookAuth in the same request, otherwise 400. Answers 409 if the
+// tool's webhookUrl or webhookAuth changed while the request ran: read the tool and retry.
 // Roles: api, admin, developer.
 // PUT /agent/tools/{id}
 func (s *AgentsService) UpdateAgentTool(ctx context.Context, params UpdateAgentToolParams, opts *RequestOptions) (*Response, error) {

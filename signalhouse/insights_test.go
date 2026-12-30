@@ -120,3 +120,49 @@ func TestMessageInsightQuery(t *testing.T) {
 		t.Fatalf("request sent: %s %s", last.method, last.uri)
 	}
 }
+
+func TestVoiceInsightsQuery(t *testing.T) {
+	server, last := newCaptureServer(t)
+	client, err := NewClient(Config{APIKey: "test", BaseURL: server.URL})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+
+	if _, err := client.Insights.GetVoiceInsights(ctx, GetVoiceInsightsParams{
+		GroupID:           "G0000001",
+		StartDate:         "2026-12-08",
+		EndDate:           "2026-12-14",
+		PreviousStartDate: "2026-12-01",
+		PreviousEndDate:   "2026-12-07",
+		Direction:         "OUTBOUND",
+		CallSource:        "AI_VOICE,WEBRTC",
+		SubgroupID:        "S0000001",
+		Number:            "+15555550100",
+		Carrier:           "AT&T Wireless",
+	}, nil); err != nil {
+		t.Fatal(err)
+	}
+	parsed, err := url.Parse(last.uri)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if last.method != "GET" || parsed.Path != "/insights/voice" {
+		t.Fatalf("voice contract: %s %s", last.method, last.uri)
+	}
+	want := url.Values{
+		"groupId":           {"G0000001"},
+		"startDate":         {"2026-12-08"},
+		"endDate":           {"2026-12-14"},
+		"previousStartDate": {"2026-12-01"},
+		"previousEndDate":   {"2026-12-07"},
+		"direction":         {"OUTBOUND"},
+		"callSource":        {"AI_VOICE,WEBRTC"},
+		"subgroupId":        {"S0000001"},
+		"number":            {"+15555550100"},
+		"carrier":           {"AT&T Wireless"},
+	}
+	if got := parsed.Query(); !reflect.DeepEqual(got, want) {
+		t.Fatalf("voice query = %v, want %v", got, want)
+	}
+}
